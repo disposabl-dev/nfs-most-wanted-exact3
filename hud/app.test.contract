@@ -1,0 +1,15 @@
+test "Nitro fires, raises speed/heat/bounty, and mood cycles":
+  expect text "speedo" == "148 KM/H"
+  tap "btn-nitro"
+  expect text "speedo" == "190 KM/H"
+  expect text "heat-badge" == "HEAT x2"
+  tap "btn-mood"
+  expect text "mood-label" == "ROCKPORT PURSUIT · Twilight"
+
+test "Garage tuning persists across reload":
+  tap "nav-garage"
+  tap "turbo-ultimate"
+  expect text "turbo-value" == "Turbo: Ultimate"
+  reload
+  tap "nav-garage"
+  expect text "turbo-value" == "Turbo: Ultimate"

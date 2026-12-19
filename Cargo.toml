@@ -1,0 +1,44 @@
+[package]
+name = "nfs-most-wanted-exact3"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["rlib", "cdylib"]
+
+[dependencies]
+exact-game-3d = { path = "engine/game/3d" }
+exact-game-core = { path = "engine/game/core" }
+exact-game-post = { path = "engine/game/post" }
+exact-game-render-core = { path = "engine/game/render-core" }
+exact-game-web = { path = "engine/game/web" }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+exact-game-native = { path = "engine/game/native" }
+
+[dev-dependencies]
+exact-game-scenario = { path = "engine/game/scenario" }
+exact-gpu-device = { path = "engine/gpu/device" }
+
+# The engine this game builds against, through the `engine` link beside this file.
+[package.metadata.exact-game]
+engine = "5aa95980b8d2ae52ef681ae4ef9f44e1289cffa4"
+
+# A workspace of its own: its own lock and target directory. Nothing under the link is a member.
+[workspace]
+exclude = ["engine"]
+resolver = "2"
+
+[workspace.package]
+edition = "2021"
+version = "0.1.0"
+license = "MIT"
+
+# The engine's profiles, which every command holds equal to the engine's.
+[profile.dev]
+opt-level = 1
+
+[profile.release]
+overflow-checks = true
+codegen-units = 1

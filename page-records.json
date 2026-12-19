@@ -1,0 +1,7 @@
+{
+  "nfs-most-wanted-exact3-stable": {
+    "total": 257754,
+    "grow": [],
+    "tierAllowance": {"bytes": 40960, "for": "stable rustc without -Zbuild-std"}
+  }
+}

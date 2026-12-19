@@ -1,0 +1,10 @@
+.DS_Store
+node_modules/
+target/
+.exact/
+hud/.exact/
+web/dist/
+engine
+*.apk
+*.ipa
+*.app/

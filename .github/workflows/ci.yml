@@ -1,0 +1,88 @@
+name: Exact 3 Game CI (Rust Engine + WASM + Contract HUD + OTA)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  EXACT3_REF: 5aa95980b8d2ae52ef681ae4ef9f44e1289cffa4
+
+jobs:
+  game-and-ota:
+    name: Game Engine Test, HUD Check/Web & Signed OTA (Linux)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.5"
+      - name: Cache Exact 3 CLI, Cargo & wasm-opt
+        id: cache-exact
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/bin/exact
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            ~/.cache/exact3
+            target
+          key: exact3-game-linux-${{ env.EXACT3_REF }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: |
+            exact3-game-linux-${{ env.EXACT3_REF }}-
+            exact3-game-linux-
+      - name: Clone Exact 3 engine & install CLI (if needed)
+        run: |
+          set -euo pipefail
+          export PATH="$HOME/.cargo/bin:$PATH"
+          git clone --depth 1 https://github.com/expo/exact.git /tmp/exact3-sdk
+          cd /tmp/exact3-sdk
+          bun install --frozen-lockfile
+          rustup target add wasm32-unknown-unknown
+          if ! command -v exact >/dev/null 2>&1; then
+            t0=$(date +%s)
+            cargo install --locked --path cli
+            t1=$(date +%s)
+            echo "- Exact 3 CLI compile: $((t1 - t0))s" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          bun game/scripts/optimizer.mjs --install
+      - name: Link engine, run Rust simulation tests, build WASM, build HUD & verify OTA
+        run: |
+          set -euo pipefail
+          export PATH="$HOME/.cargo/bin:$PATH"
+          ln -sfn /tmp/exact3-sdk engine
+
+          t_test0=$(date +%s%3N)
+          ./game test
+          t_test1=$(date +%s%3N)
+
+          t_wasm0=$(date +%s%3N)
+          (cd /tmp/exact3-sdk && bun game/web/build.mjs --game "$GITHUB_WORKSPACE" --toolchain stable)
+          t_wasm1=$(date +%s%3N)
+
+          cd hud
+          t_hud0=$(date +%s%3N)
+          for h in web ios macos android linux; do exact check "$h" --strict; done
+          exact test
+          rm -rf .exact/build/web
+          exact build web --release --profile direct
+          t_hud1=$(date +%s%3N)
+
+          t_ota0=$(date +%s%3N)
+          ota_out=$(bun ../scripts/exact3-ota.mjs --app . --target ios-arm64)
+          t_ota1=$(date +%s%3N)
+          echo "$ota_out"
+
+          {
+            echo "### Exact 3 Game CI Timings"
+            echo "- Rust deterministic game test: $((t_test1 - t_test0)) ms"
+            echo "- WebAssembly release build (wasm32 + wasm-opt): $((t_wasm1 - t_wasm0)) ms"
+            echo "- Contract HUD (5-host check + test + web): $((t_hud1 - t_hud0)) ms"
+            echo "- Signed Contract HUD OTA (check + stage): $((t_ota1 - t_ota0)) ms"
+          } >> "$GITHUB_STEP_SUMMARY"

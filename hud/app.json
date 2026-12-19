@@ -1,0 +1,16 @@
+{
+  "name": "NFS Most Wanted HUD",
+  "short_name": "NFS MW",
+  "id": "dev.disposabl.nfsmw.exact3",
+  "start_url": "/",
+  "display": "standalone",
+  "app": {
+    "id": "dev.disposabl.nfsmw.exact3",
+    "name": "NFS Most Wanted",
+    "version": "1.0.0"
+  },
+  "host": {
+    "ios": { "minimumOS": "17.0", "deviceFamily": ["iphone", "ipad"] },
+    "macos": { "minimumOS": "14.0", "window": { "width": 960, "height": 640, "minWidth": 360, "minHeight": 480 } }
+  }
+}

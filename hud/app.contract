@@ -1,0 +1,116 @@
+// NFS Most Wanted — Exact 3 Contract HUD, Blacklist & Garage companion app.
+// Ships OTA via Exact 3 `exact push` (HUD/Blacklist/tuning updates without store rebuild).
+
+routes nav:
+  hud "/" render=build
+  blacklist "/blacklist" render=build
+  garage "/garage" render=build
+  notfound render=build
+
+type Rival = {
+  rank: number,
+  name: string,
+  car: string,
+  bountyReq: number,
+}
+
+component NfsHud:
+  state speedKph = 148
+  state nitroPct = 100
+  state heatLevel = 1
+  state bounty = 2500 persist
+  state lightingMood = "Golden Hour" persist
+  state turboStage = "Pro" persist
+  state tireCompound = "Street Slick" persist
+
+  derive routeName = top(nav).name
+  derive rivals = [
+    Rival(rank=1, name="Razor", car="BMW M3 GTR", bountyReq=100000),
+    Rival(rank=2, name="Bull", car="SLR McLaren", bountyReq=75000),
+    Rival(rank=3, name="Ronnie", car="DB9", bountyReq=55000),
+    Rival(rank=15, name="Sonny", car="Golf GTI", bountyReq=5000)
+  ]
+
+  action goHud:
+    nav = go(nav, path("hud"))
+
+  action goBlacklist:
+    nav = push(nav, path("blacklist"))
+
+  action goGarage:
+    nav = push(nav, path("garage"))
+
+  action fireNitro:
+    if nitroPct >= 20:
+      nitroPct = nitroPct - 20
+      speedKph = speedKph + 42
+      bounty = bounty + 1500
+      if heatLevel < 5:
+        heatLevel = heatLevel + 1
+
+  action driftRecharge:
+    nitroPct = nitroPct <= 85 ? nitroPct + 15 : 100
+    speedKph = speedKph > 120 ? speedKph - 18 : 120
+    bounty = bounty + 600
+
+  action cycleMood:
+    lightingMood = lightingMood == "Golden Hour" ? "Twilight" : lightingMood == "Twilight" ? "Night" : "Golden Hour"
+
+  action setTurbo(stage: string):
+    turboStage = stage
+
+  action setTires(compound: string):
+    tireCompound = compound
+
+  view:
+    main testId="root":
+      column max-width="54rem" margin-left="auto" margin-right="auto" padding=20 gap=16:
+        row justify-content="space-between" align-items="center" padding-bottom=12 border-bottom="1px solid -exact-separator":
+          row align-items="center" gap=10:
+            button "NFS MOST WANTED" press=goHud padding-top=8 padding-bottom=8 padding-left=14 padding-right=14 border-radius=10 font-weight=800 testId="nav-hud"
+            text `HEAT x${heatLevel}` font-size=12 font-weight=700 color="-exact-system-orange" testId="heat-badge"
+          row gap=8:
+            button "Blacklist" press=goBlacklist padding-top=7 padding-bottom=7 padding-left=12 padding-right=12 border-radius=8 testId="nav-blacklist"
+            button "Garage" press=goGarage padding-top=7 padding-bottom=7 padding-left=12 padding-right=12 border-radius=8 testId="nav-garage"
+
+        if routeName == "blacklist":
+          column gap=12 testId="screen-blacklist":
+            h1 "Rockport Blacklist" font-size=24 font-weight=800
+            text `Current Bounty: ${bounty}` font-size=14 color="-exact-secondary-label" testId="blacklist-bounty"
+            for r in rivals key=r.rank:
+              row justify-content="space-between" align-items="center" background-color="-exact-secondary-grouped-background" border="1px solid -exact-separator" border-radius=12 padding=14:
+                column gap=2:
+                  text `#${r.rank} · ${r.name}` font-size=16 font-weight=700
+                  text r.car font-size=13 color="-exact-secondary-label"
+                text `${r.bountyReq} Bounty` font-size=13 font-weight=600
+
+        elif routeName == "garage":
+          column gap=12 testId="screen-garage":
+            h1 "BMW M3 GTR Tuning" font-size=24 font-weight=800
+            column background-color="-exact-secondary-grouped-background" border="1px solid -exact-separator" border-radius=14 padding=16 gap=10:
+              text `Turbo: ${turboStage}` font-size=15 font-weight=600 testId="turbo-value"
+              row gap=8:
+                button "Street" press=setTurbo("Street") padding-top=8 padding-bottom=8 padding-left=12 padding-right=12 border-radius=8 testId="turbo-street"
+                button "Pro" press=setTurbo("Pro") padding-top=8 padding-bottom=8 padding-left=12 padding-right=12 border-radius=8 testId="turbo-pro"
+                button "Ultimate" press=setTurbo("Ultimate") padding-top=8 padding-bottom=8 padding-left=12 padding-right=12 border-radius=8 testId="turbo-ultimate"
+            column background-color="-exact-secondary-grouped-background" border="1px solid -exact-separator" border-radius=14 padding=16 gap=10:
+              text `Tires: ${tireCompound}` font-size=15 font-weight=600 testId="tires-value"
+              row gap=8:
+                button "Street Slick" press=setTires("Street Slick") padding-top=8 padding-bottom=8 padding-left=12 padding-right=12 border-radius=8 testId="tire-slick"
+                button "Drift Spec" press=setTires("Drift Spec") padding-top=8 padding-bottom=8 padding-left=12 padding-right=12 border-radius=8 testId="tire-drift"
+
+        elif routeName == "notfound":
+          column gap=10:
+            h1 "Road Closed" font-size=22 font-weight=700
+            button "Back to Pursuit" press=goHud padding-top=8 padding-bottom=8 padding-left=14 padding-right=14 border-radius=8 testId="btn-return"
+
+        else:
+          column gap=16 testId="screen-hud":
+            column background-color="-exact-secondary-grouped-background" border="1px solid -exact-separator" border-radius=16 padding=20 gap=10:
+              text `ROCKPORT PURSUIT · ${lightingMood}` font-size=12 font-weight=700 color="-exact-system-orange" testId="mood-label"
+              h1 `${speedKph} KM/H` font-size=32 font-weight=800 testId="speedo"
+              text `Nitro: ${nitroPct}% · Bounty: ${bounty} · Setup: ${turboStage} / ${tireCompound}` font-size=14 color="-exact-secondary-label" testId="telemetry-line"
+              row gap=10 padding-top=6:
+                button "FIRE NITRO" press=fireNitro padding-top=10 padding-bottom=10 padding-left=16 padding-right=16 border-radius=10 font-weight=700 testId="btn-nitro"
+                button "DRIFT RECHARGE" press=driftRecharge padding-top=10 padding-bottom=10 padding-left=16 padding-right=16 border-radius=10 font-weight=600 testId="btn-drift"
+                button "CYCLE MOOD" press=cycleMood padding-top=10 padding-bottom=10 padding-left=16 padding-right=16 border-radius=10 font-weight=600 testId="btn-mood"
