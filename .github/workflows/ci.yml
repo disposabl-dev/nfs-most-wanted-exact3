@@ -41,7 +41,7 @@ jobs:
         run: |
           set -euo pipefail
           export PATH="$HOME/.cargo/bin:$PATH"
-          git clone --depth 1 https://github.com/expo/exact.git /tmp/exact3-sdk
+          mkdir -p /tmp/exact3-sdk && git -C /tmp/exact3-sdk init && git -C /tmp/exact3-sdk fetch --depth 1 https://github.com/expo/exact.git "$EXACT3_REF" && git -C /tmp/exact3-sdk checkout FETCH_HEAD
           cd /tmp/exact3-sdk
           bun install --frozen-lockfile
           rustup target add wasm32-unknown-unknown
